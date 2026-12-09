@@ -105,4 +105,27 @@ struct SearchField: NSViewRepresentable {
     }
 }
 
-class PleaseSearchTextField: NSTextField {}
+class PleaseSearchTextField: NSTextField {
+    override func becomeFirstResponder() -> Bool {
+        let didBecome = super.becomeFirstResponder()
+        if didBecome, let editor = currentEditor() as? NSTextView {
+            Self.disableTextChecking(on: editor)
+        }
+        return didBecome
+    }
+
+    /// Autocorrect must stay off in the search field. When a correction bubble
+    /// (NSCorrectionPanel) is showing, AppKit runs a nested event loop that
+    /// intercepts events. If the panel is hidden while the bubble is up, the
+    /// bubble is orphaned and the app stays in that loop indefinitely, so the
+    /// global hotkey stops working until Please is relaunched.
+    private static func disableTextChecking(on editor: NSTextView) {
+        editor.isAutomaticSpellingCorrectionEnabled = false
+        editor.isContinuousSpellCheckingEnabled = false
+        editor.isGrammarCheckingEnabled = false
+        editor.isAutomaticTextReplacementEnabled = false
+        editor.isAutomaticQuoteSubstitutionEnabled = false
+        editor.isAutomaticDashSubstitutionEnabled = false
+        editor.isAutomaticTextCompletionEnabled = false
+    }
+}
